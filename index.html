@@ -86,6 +86,12 @@
   .init-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
   .init-label { flex: 1; font-size: 13px; color: #a8c0cc; font-family: sans-serif; }
   .inp-sm { width: 90px !important; text-align: right; padding: 8px 10px !important; }
+  .edit-btn { background: transparent; border: 1px solid rgba(126,200,164,.3); color: #7EC8A4; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; white-space: nowrap; margin-right: 6px; }
+  .edit-btn:hover { background: rgba(126,200,164,.1); }
+  .edit-form { margin-top: 12px; display: grid; gap: 8px; }
+  .edit-actions { display: flex; gap: 8px; }
+  .save-edit-btn { background: linear-gradient(135deg, #7EC8A4, #5BA3C9); border: none; border-radius: 6px; color: #0f1923; font-weight: 700; font-size: 13px; padding: 8px 16px; cursor: pointer; flex: 1; font-family: sans-serif; }
+  .cancel-edit-btn { background: transparent; border: 1px solid rgba(255,255,255,.15); color: #7a9aaa; border-radius: 6px; font-size: 13px; padding: 8px 16px; cursor: pointer; font-family: sans-serif; }
   @media (max-width: 480px) {
     .stat-grid { grid-template-columns: 1fr 1fr; }
     .stat-grid .stat-card:last-child { grid-column: span 2; }
@@ -148,7 +154,7 @@ const LANG = {
     totalHours: "總時數", breakdownTitle: "各類別累積 vs 階段上限",
     threePhaseLimit: "三階段上限合計", phaseMax: "本階段上限",
     noRecord: "尚無紀錄", goLog: "前往「記錄時數」開始新增",
-    delete: "刪除", complete: "完成", need: "還需",
+    delete: "刪除", complete: "完成", need: "還需", edit: "編輯", saveEdit: "儲存", cancelEdit: "取消",
     autoPhase: "目前",
     guideItems: [
       {label:"實體或線上觀課", h:3},
@@ -189,7 +195,7 @@ const LANG = {
     totalHours: "Total Hours", breakdownTitle: "Category Progress vs Phase Limit",
     threePhaseLimit: "Total 3-phase limit", phaseMax: "Phase limit",
     noRecord: "No entries yet", goLog: "Go to Log Hours to get started",
-    delete: "Delete", complete: "complete", need: "need",
+    delete: "Delete", complete: "complete", need: "need", edit: "Edit", saveEdit: "Save", cancelEdit: "Cancel",
     autoPhase: "Current",
     guideItems: [
       {label:"In-person / Online Observation", h:3},
@@ -255,6 +261,7 @@ let logs = [];
 let lang = 'zh';
 let activeTab = 0;
 let viewPhase = null;
+let editingId = null;
 
 function saveCfg()  { localStorage.setItem('pilates_cfg',  JSON.stringify(cfg)); }
 function saveInit() { localStorage.setItem('pilates_init', JSON.stringify(initHours)); }
@@ -307,6 +314,33 @@ function addLog() {
 
 function deleteLog(id) {
   logs = logs.filter(l => l.id !== id);
+  saveLogs();
+  render();
+}
+
+function startEdit(id) {
+  editingId = id;
+  render();
+}
+
+function cancelEdit() {
+  editingId = null;
+  render();
+}
+
+function saveEdit(id) {
+  const cat  = document.getElementById('edit-cat-'  + id).value;
+  const hrs  = parseFloat(document.getElementById('edit-hrs-'  + id).value);
+  const date = document.getElementById('edit-date-' + id).value;
+  const note = document.getElementById('edit-note-' + id).value;
+  if (!hrs || hrs <= 0 || !date) return;
+  const log = logs.find(l => l.id === id);
+  if (!log) return;
+  log.category = cat;
+  log.hours    = hrs;
+  log.date     = date;
+  log.note     = note;
+  editingId    = null;
   saveLogs();
   render();
 }
@@ -519,7 +553,45 @@ function render() {
       html += `<div class="card empty"><div class="empty-title">${t.noRecord}</div><div class="empty-sub">${t.goLog}</div></div>`;
     } else {
       html += recent.map(log => {
-        const cat = CATEGORIES.find(c => c.key === log.category);
+        const cat      = CATEGORIES.find(c => c.key === log.category);
+        const isEditing = editingId === log.id;
+        if (isEditing) {
+          return `<div class="history-item" style="flex-direction:column;align-items:stretch">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+              <div class="hist-bar" style="background:${cat?.color||'#7EC8A4'}"></div>
+              <div class="hist-info">
+                <div class="hist-name">${lang==='zh' ? (cat?.zh||'') : (cat?.en||'')}</div>
+                <div class="hist-date">${log.date}</div>
+              </div>
+            </div>
+            <div class="edit-form">
+              <div>
+                <label class="lbl">${t.category}</label>
+                <select class="inp" id="edit-cat-${log.id}">
+                  ${CATEGORIES.map(c => `<option value="${c.key}" ${c.key===log.category?'selected':''}>${lang==='zh'?c.zh:c.en}</option>`).join('')}
+                </select>
+              </div>
+              <div class="row2">
+                <div>
+                  <label class="lbl">${t.hoursLabel}</label>
+                  <input type="number" class="inp" id="edit-hrs-${log.id}" value="${log.hours}" min="0.25" max="12" step="0.25">
+                </div>
+                <div>
+                  <label class="lbl">${t.date}</label>
+                  <input type="date" class="inp" id="edit-date-${log.id}" value="${log.date}">
+                </div>
+              </div>
+              <div>
+                <label class="lbl">${t.note}</label>
+                <input type="text" class="inp" id="edit-note-${log.id}" value="${log.note||''}">
+              </div>
+              <div class="edit-actions">
+                <button class="save-edit-btn" onclick="saveEdit(${log.id})">${t.saveEdit}</button>
+                <button class="cancel-edit-btn" onclick="cancelEdit()">${t.cancelEdit}</button>
+              </div>
+            </div>
+          </div>`;
+        }
         return `<div class="history-item">
           <div class="hist-bar" style="background:${cat?.color||'#7EC8A4'}"></div>
           <div class="hist-info">
@@ -528,6 +600,7 @@ function render() {
             <div class="hist-date">${log.date}${log.note ? ' · ' + log.note : ''}</div>
           </div>
           <div class="hist-h" style="color:${cat?.color||'#7EC8A4'}">${Number(log.hours).toFixed(1)}h</div>
+          <button class="edit-btn" onclick="startEdit(${log.id})">${t.edit}</button>
           <button class="del-btn" onclick="deleteLog(${log.id})">${t.delete}</button>
         </div>`;
       }).join('');
