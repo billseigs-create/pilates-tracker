@@ -518,6 +518,18 @@ function render() {
 
   if (activeTab === 2) {
     const displayPhase = viewPhase !== null ? viewPhase : currentPhase;
+
+    // Hours attributed to a specific phase (sequential allocation)
+    function phaseHours(catTotal, limits, phaseIdx) {
+      const prevCap = limits.slice(0, phaseIdx).reduce((s, v) => s + v, 0);
+      return Math.min(Math.max(catTotal - prevCap, 0), limits[phaseIdx]);
+    }
+
+    // Summary bar: total phase capacity and how much has been used this phase
+    const phaseCapacity = CATEGORIES.reduce((s, c) => s + c.limits[displayPhase], 0);
+    const phaseUsed     = CATEGORIES.reduce((s, c) => s + phaseHours(catTotals[c.key] || 0, c.limits, displayPhase), 0);
+    const phasePct      = phaseCapacity > 0 ? Math.min((phaseUsed / phaseCapacity) * 100, 100) : 0;
+
     html += `<div class="card">
       <div class="card-title">${t.breakdownTitle}</div>
       <div class="phase-sel">
@@ -526,19 +538,30 @@ function render() {
           <button class="phase-sel-btn ${viewPhase === i ? 'active' : ''}" onclick="setViewPhase(${i})">${label}</button>
         `).join('')}
       </div>
+      <div style="margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.07)">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-family:sans-serif">
+          <span style="font-size:13px;color:#e8dcc8;font-weight:600">${t.phaseLabel[displayPhase]}</span>
+          <span style="font-size:13px;color:#7a9aaa">${phaseUsed.toFixed(1)}h / ${phaseCapacity}h</span>
+        </div>
+        <div class="pb" style="height:12px">
+          <div class="pf" style="width:${phasePct}%;height:100%"></div>
+        </div>
+        <div style="font-size:11px;color:#4a6a7a;margin-top:5px;font-family:sans-serif;text-align:right">${phasePct.toFixed(1)}% ${t.complete}</div>
+      </div>
       ${CATEGORIES.map(cat => {
         const total      = catTotals[cat.key] || 0;
         const phaseLimit = cat.limits[displayPhase];
         const totalLimit = cat.limits.reduce((s, v) => s + v, 0);
-        const pct        = phaseLimit > 0 ? Math.min((total / phaseLimit) * 100, 100) : total > 0 ? 100 : 0;
-        const isOver     = phaseLimit > 0 && total > phaseLimit;
+        const attributed = phaseHours(total, cat.limits, displayPhase);
+        const pct        = phaseLimit > 0 ? Math.min((attributed / phaseLimit) * 100, 100) : 0;
+        const isOver     = phaseLimit > 0 && attributed > phaseLimit;
         return `<div class="cat-row">
           <div class="cat-header">
             <div>
               <span class="cat-name">${lang==='zh' ? cat.zh : cat.en}</span>
               <span class="cat-sub">${lang==='zh' ? cat.en : cat.zh}</span>
             </div>
-            <span class="cat-val" style="color:${isOver ? '#E87C7C' : cat.color}">${total.toFixed(1)}h / ${t.phaseMax} ${phaseLimit}h</span>
+            <span class="cat-val" style="color:${isOver ? '#E87C7C' : cat.color}">${attributed.toFixed(1)}h / ${t.phaseMax} ${phaseLimit}h</span>
           </div>
           <div class="cb"><div style="width:${pct}%;height:8px;border-radius:100px;background:${isOver ? '#E87C7C' : cat.color};transition:width .2s"></div></div>
           <div class="cat-limit">${t.threePhaseLimit}: ${cat.limits[0]} + ${cat.limits[1]} + ${cat.limits[2]} = ${totalLimit}h</div>
