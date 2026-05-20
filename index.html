@@ -152,7 +152,7 @@ const LANG = {
     category: "類別", hoursLabel: "時數", date: "日期", note: "備註（選填）",
     notePlaceholder: "例：Kira Lamb Reformer 課", addBtn: "＋ 新增紀錄",
     totalHours: "總時數", breakdownTitle: "各類別累積 vs 階段上限",
-    threePhaseLimit: "三階段上限合計", phaseMax: "本階段上限",
+    threePhaseLimit: "三階段上限合計", phaseMax: "本階段上限", totalLimit: "總上限",
     noRecord: "尚無紀錄", goLog: "前往「記錄時數」開始新增",
     delete: "刪除", complete: "完成", need: "還需", edit: "編輯", saveEdit: "儲存", cancelEdit: "取消",
     autoPhase: "目前",
@@ -193,7 +193,7 @@ const LANG = {
     category: "Category", hoursLabel: "Hours", date: "Date", note: "Note (optional)",
     notePlaceholder: "e.g. Kira Lamb Reformer class", addBtn: "+ Add Entry",
     totalHours: "Total Hours", breakdownTitle: "Category Progress vs Phase Limit",
-    threePhaseLimit: "Total 3-phase limit", phaseMax: "Phase limit",
+    threePhaseLimit: "Total 3-phase limit", phaseMax: "Phase limit", totalLimit: "Total limit",
     noRecord: "No entries yet", goLog: "Go to Log Hours to get started",
     delete: "Delete", complete: "complete", need: "need", edit: "Edit", saveEdit: "Save", cancelEdit: "Cancel",
     autoPhase: "Current",
@@ -550,18 +550,24 @@ function render() {
       </div>
       ${CATEGORIES.map(cat => {
         const total      = catTotals[cat.key] || 0;
-        const phaseLimit = cat.limits[displayPhase];
         const totalLimit = cat.limits.reduce((s, v) => s + v, 0);
-        const attributed = phaseHours(total, cat.limits, displayPhase);
-        const pct        = phaseLimit > 0 ? Math.min((attributed / phaseLimit) * 100, 100) : 0;
-        const isOver     = phaseLimit > 0 && attributed > phaseLimit;
+        const isCurrent  = viewPhase === null;
+
+        // Current tab: show total logged vs full 3-phase limit
+        // Phase tabs: show hours attributed to that phase vs that phase's limit
+        const displayVal   = isCurrent ? total : phaseHours(total, cat.limits, displayPhase);
+        const displayLimit = isCurrent ? totalLimit : cat.limits[displayPhase];
+        const pct          = displayLimit > 0 ? Math.min((displayVal / displayLimit) * 100, 100) : 0;
+        const isOver       = displayLimit > 0 && displayVal > displayLimit;
+        const label        = isCurrent ? t.totalLimit : t.phaseMax;
+
         return `<div class="cat-row">
           <div class="cat-header">
             <div>
               <span class="cat-name">${lang==='zh' ? cat.zh : cat.en}</span>
               <span class="cat-sub">${lang==='zh' ? cat.en : cat.zh}</span>
             </div>
-            <span class="cat-val" style="color:${isOver ? '#E87C7C' : cat.color}">${attributed.toFixed(1)}h / ${t.phaseMax} ${phaseLimit}h</span>
+            <span class="cat-val" style="color:${isOver ? '#E87C7C' : cat.color}">${displayVal.toFixed(1)}h / ${label} ${displayLimit}h</span>
           </div>
           <div class="cb"><div style="width:${pct}%;height:8px;border-radius:100px;background:${isOver ? '#E87C7C' : cat.color};transition:width .2s"></div></div>
           <div class="cat-limit">${t.threePhaseLimit}: ${cat.limits[0]} + ${cat.limits[1]} + ${cat.limits[2]} = ${totalLimit}h</div>
