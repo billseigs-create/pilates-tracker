@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>古典皮拉提斯培訓追蹤 | Classical Pilates Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f1923 0%, #1a2a3a 50%, #0d1f2d 100%);
+    font-family: Georgia, serif;
+    color: #e8dcc8;
+    padding-bottom: 40px;
+  }
+  .header { padding: 28px 20px 0; max-width: 760px; margin: 0 auto; }
+  .title { font-style: italic; font-size: 24px; letter-spacing: 1px; }
+  .subtitle { font-size: 11px; color: #7EC8A4; letter-spacing: 3px; text-transform: uppercase; margin-top: 4px; font-family: sans-serif; }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .lang-wrap { display: flex; gap: 6px; margin-top: 4px; }
+  .lang-btn { border: none; cursor: pointer; font-family: sans-serif; font-size: 12px; font-weight: 700; padding: 5px 13px; border-radius: 20px; transition: all .15s; letter-spacing: .5px; }
+  .phase-tags { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .phase-tag { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; font-family: sans-serif; cursor: pointer; transition: opacity .15s; }
+  .phase-tag:hover { opacity: .75; }
+  .prog-wrap { margin-top: 14px; }
+  .pb { background: rgba(255,255,255,.08); border-radius: 100px; overflow: hidden; }
+  .pf { border-radius: 100px; background: linear-gradient(90deg, #7EC8A4, #5BA3C9); transition: width .3s ease; }
+  .prog-labels { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: #7a9aaa; font-family: sans-serif; }
+  .tabs { display: flex; border-bottom: 1px solid rgba(255,255,255,.08); margin-top: 22px; overflow-x: auto; }
+  .tab-btn { background: transparent; border: none; cursor: pointer; font-family: sans-serif; font-size: 12px; font-weight: 600; color: #7a9aaa; padding: 10px 14px; border-bottom: 2px solid transparent; transition: all .15s; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; }
+  .tab-btn.active { color: #7EC8A4; border-bottom-color: #7EC8A4; }
+  .tab-btn:hover { color: #e8dcc8; }
+  .content { padding: 20px; max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
+  .card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 12px; padding: 20px; }
+  .card-title { font-size: 15px; font-style: italic; margin-bottom: 14px; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .stat-card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 12px; padding: 16px; text-align: center; }
+  .stat-lbl { font-size: 11px; color: #7a9aaa; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; display: block; font-family: sans-serif; }
+  .stat-num { font-family: Georgia, serif; font-size: 30px; font-weight: 700; }
+  .stat-unit { font-size: 12px; color: #7a9aaa; font-family: sans-serif; }
+  .stat-sub { font-size: 11px; color: #4a6a7a; margin-top: 4px; font-family: sans-serif; }
+  .lbl { font-size: 11px; color: #7a9aaa; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; display: block; font-family: sans-serif; }
+  .inp { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.13); border-radius: 8px; color: #e8dcc8; padding: 10px 14px; font-family: sans-serif; font-size: 14px; width: 100%; outline: none; transition: border .15s; }
+  .inp:focus { border-color: #7EC8A4; }
+  .inp option { background: #1a2a3a; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .add-btn { background: linear-gradient(135deg, #7EC8A4, #5BA3C9); border: none; border-radius: 8px; color: #0f1923; font-weight: 700; font-size: 15px; padding: 13px; cursor: pointer; width: 100%; font-family: sans-serif; }
+  .add-btn:hover { opacity: .88; }
+  .total-row { display: flex; gap: 16px; align-items: center; }
+  .total-num { font-family: Georgia, serif; font-size: 30px; font-weight: 700; color: #7EC8A4; }
+  .total-lbl { font-size: 11px; color: #7a9aaa; text-transform: uppercase; letter-spacing: 1px; font-family: sans-serif; }
+  .cb { background: rgba(255,255,255,.07); border-radius: 100px; overflow: hidden; height: 8px; }
+  .prog-sm { font-size: 12px; color: #7a9aaa; margin-top: 5px; font-family: sans-serif; }
+  .guide-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-family: sans-serif; }
+  .guide-lbl { font-size: 13px; color: #a8c0cc; }
+  .guide-h { font-size: 13px; font-weight: 700; text-align: right; }
+  .monthly-goal { border-top: 1px solid rgba(255,255,255,.08); padding-top: 10px; text-align: right; font-family: sans-serif; font-size: 13px; color: #7EC8A4; font-weight: 700; }
+  .cat-row { margin-bottom: 20px; }
+  .cat-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 6px; font-family: sans-serif; flex-wrap: wrap; gap: 4px; }
+  .cat-name { font-size: 14px; color: #c8d8e0; font-weight: 600; }
+  .cat-sub { font-size: 11px; color: #4a6a7a; margin-left: 8px; }
+  .cat-val { font-size: 13px; font-weight: 700; }
+  .cat-limit { font-size: 11px; color: #3a5a6a; margin-top: 5px; font-family: sans-serif; }
+  .history-item { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+  .hist-bar { width: 4px; height: 44px; border-radius: 2px; flex-shrink: 0; }
+  .hist-info { flex: 1; font-family: sans-serif; }
+  .hist-name { font-size: 14px; color: #e8dcc8; font-weight: 600; }
+  .hist-sub { font-size: 11px; color: #4a6a7a; margin-bottom: 2px; }
+  .hist-date { font-size: 12px; color: #5a7a8a; }
+  .hist-h { font-size: 20px; font-style: italic; font-weight: 700; flex-shrink: 0; }
+  .del-btn { background: transparent; border: 1px solid rgba(232,120,120,.3); color: #e87c7c; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+  .del-btn:hover { background: rgba(232,120,120,.15); }
+  .empty { text-align: center; padding: 40px; }
+  .empty-title { font-size: 16px; color: #5a7a8a; font-style: italic; }
+  .empty-sub { font-size: 12px; color: #3a5a6a; margin-top: 8px; font-family: sans-serif; }
+  /* Phase selector in category tab */
+  .phase-sel { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .phase-sel-btn { font-family: sans-serif; font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,.15); cursor: pointer; background: transparent; color: #7a9aaa; letter-spacing: .5px; text-transform: uppercase; transition: all .15s; }
+  .phase-sel-btn.active { background: rgba(126,200,164,.15); border-color: #7EC8A4; color: #7EC8A4; }
+  /* Settings */
+  .section-title { font-size: 11px; color: #7a9aaa; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,.06); font-family: sans-serif; font-weight: 600; }
+  .danger-btn { background: transparent; border: 1px solid rgba(232,120,120,.3); color: #e87c7c; border-radius: 8px; padding: 11px 16px; cursor: pointer; font-size: 13px; font-weight: 600; font-family: sans-serif; width: 100%; margin-bottom: 10px; transition: background .15s; }
+  .danger-btn:last-child { margin-bottom: 0; }
+  .danger-btn:hover { background: rgba(232,120,120,.12); }
+  .save-msg { font-size: 12px; color: #7EC8A4; font-family: sans-serif; text-align: center; min-height: 20px; margin-top: 8px; }
+  .init-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .init-label { flex: 1; font-size: 13px; color: #a8c0cc; font-family: sans-serif; }
+  .inp-sm { width: 90px !important; text-align: right; padding: 8px 10px !important; }
+  @media (max-width: 480px) {
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .stat-grid .stat-card:last-child { grid-column: span 2; }
+    .guide-lbl { font-size: 12px; }
+    .title { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="title" id="el-title"></div>
+      <div class="subtitle" id="el-subtitle"></div>
+    </div>
+    <div class="lang-wrap">
+      <button class="lang-btn" id="btn-zh" onclick="setLang('zh')">中文</button>
+      <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
+    </div>
+  </div>
+  <div class="phase-tags" id="el-phases"></div>
+  <div class="prog-wrap">
+    <div class="pb" style="height:10px"><div class="pf" id="el-progbar" style="height:100%;width:0%"></div></div>
+    <div class="prog-labels">
+      <span id="el-progleft"></span>
+      <span id="el-progright"></span>
+    </div>
+  </div>
+  <div class="tabs" id="el-tabs"></div>
+</div>
+
+<div class="content" id="el-content"></div>
+
+<script>
+const CATEGORIES = [
+  {key:"observation_live",         zh:"實體或線上觀課",      en:"Observation (In-person & Online)", limits:[50,50,50], color:"#7EC8A4"},
+  {key:"observation_pilatesology", zh:"Pilatesology 觀課",   en:"Observation (Pilatesology)",       limits:[20,20,10], color:"#5BA3C9"},
+  {key:"private_session",          zh:"與老師上私課",         en:"Private Session",                  limits:[20,20,20], color:"#E8A87C"},
+  {key:"mat_class",                zh:"與老師上團體墊上課",    en:"Practicing (Mat Classes)",          limits:[30,10,10], color:"#C47FB5"},
+  {key:"teaching_mat",             zh:"墊上教學",             en:"Teaching Mat",                     limits:[30,30,50], color:"#E8C97C"},
+  {key:"teaching_app",             zh:"器械教學",             en:"Teaching Apparatus",               limits:[30,50,60], color:"#7CB8E8"},
+  {key:"apprentice",               zh:"學員互相練習",          en:"Apprentice Practice",              limits:[20,20,0],  color:"#E87C7C"},
+];
+
+const LANG = {
+  zh: {
+    title: "古典皮拉提斯培訓",
+    subtitle: "Classical Pilates Training Tracker",
+    tabs: ["總覽","記錄時數","分類進度","歷史紀錄","設定"],
+    phase: ["第一階段 0–200h","第二階段 200–400h","第三階段 400–600h"],
+    phaseLabel: ["第一階段（0–200h）","第二階段（200–400h）","第三階段（400–600h）"],
+    completed: "已完成", accumulated: "累積", remaining: "還差", hours: "小時",
+    weekAccum: "本週累積", totalAccum: "總累積時數", weeksLeft: "剩餘週數",
+    weekGoal: "目標", perWeek: "週", toDeadline: "至截止日",
+    weeklyGuide: "每週建議分配", monthlyGoal: "每月目標",
+    phaseProgress: "三階段進度", addRecord: "新增時數紀錄",
+    category: "類別", hoursLabel: "時數", date: "日期", note: "備註（選填）",
+    notePlaceholder: "例：Kira Lamb Reformer 課", addBtn: "＋ 新增紀錄",
+    totalHours: "總時數", breakdownTitle: "各類別累積 vs 階段上限",
+    threePhaseLimit: "三階段上限合計", phaseMax: "本階段上限",
+    noRecord: "尚無紀錄", goLog: "前往「記錄時數」開始新增",
+    delete: "刪除", complete: "完成", need: "還需",
+    autoPhase: "目前",
+    guideItems: [
+      {label:"實體或線上觀課", h:3},
+      {label:"Pilatesology 觀課", h:1.5},
+      {label:"與老師上私課", h:1.5},
+      {label:"與老師團體墊上課", h:2},
+      {label:"教學類（墊上／器械）", h:1.3},
+    ],
+    programSection: "程式設定",
+    goalHoursLabel: "認證總目標（小時）",
+    weeksRemainingLabel: "至截止日剩餘週數",
+    weeklyMinLabel: "每週最低時數",
+    monthlyTargetLabel: "每月目標時數",
+    saveSettingsBtn: "儲存設定",
+    startingHoursSection: "起始時數",
+    startingHoursDesc: "在開始使用此追蹤器前已累積的時數",
+    saveInitBtn: "儲存起始時數",
+    dataSection: "資料管理",
+    clearLogsBtn: "清除新增紀錄",
+    clearLogsConfirm: "確定清除所有新增紀錄？起始時數不受影響。",
+    fullResetBtn: "完全重置",
+    fullResetConfirm: "確定要完全重置？所有資料（包括起始時數與設定）將被清除。",
+    savedOk: "✓ 已儲存",
+  },
+  en: {
+    title: "Classical Pilates Training",
+    subtitle: "Progress Tracker",
+    tabs: ["Dashboard","Log Hours","By Category","History","Settings"],
+    phase: ["Phase 1: 0–200h","Phase 2: 200–400h","Phase 3: 400–600h"],
+    phaseLabel: ["Phase 1 (0–200h)","Phase 2 (200–400h)","Phase 3 (400–600h)"],
+    completed: "Completed", accumulated: "Logged", remaining: "Remaining", hours: "hours",
+    weekAccum: "This Week", totalAccum: "Total Hours", weeksLeft: "Weeks Left",
+    weekGoal: "Goal", perWeek: "wk", toDeadline: "until deadline",
+    weeklyGuide: "Weekly Breakdown", monthlyGoal: "Monthly Target",
+    phaseProgress: "Phase Progress", addRecord: "Log New Hours",
+    category: "Category", hoursLabel: "Hours", date: "Date", note: "Note (optional)",
+    notePlaceholder: "e.g. Kira Lamb Reformer class", addBtn: "+ Add Entry",
+    totalHours: "Total Hours", breakdownTitle: "Category Progress vs Phase Limit",
+    threePhaseLimit: "Total 3-phase limit", phaseMax: "Phase limit",
+    noRecord: "No entries yet", goLog: "Go to Log Hours to get started",
+    delete: "Delete", complete: "complete", need: "need",
+    autoPhase: "Current",
+    guideItems: [
+      {label:"In-person / Online Observation", h:3},
+      {label:"Pilatesology Observation", h:1.5},
+      {label:"Private Session w/ Teacher", h:1.5},
+      {label:"Group Mat Class w/ Teacher", h:2},
+      {label:"Teaching (Mat / Apparatus)", h:1.3},
+    ],
+    programSection: "Program Configuration",
+    goalHoursLabel: "Certification Goal (hours)",
+    weeksRemainingLabel: "Weeks Until Deadline",
+    weeklyMinLabel: "Weekly Minimum (hours)",
+    monthlyTargetLabel: "Monthly Target (hours)",
+    saveSettingsBtn: "Save Settings",
+    startingHoursSection: "Starting Hours",
+    startingHoursDesc: "Hours accumulated before using this tracker",
+    saveInitBtn: "Save Starting Hours",
+    dataSection: "Data Management",
+    clearLogsBtn: "Clear Logged Entries",
+    clearLogsConfirm: "Clear all logged entries? Starting hours are not affected.",
+    fullResetBtn: "Full Reset",
+    fullResetConfirm: "Full reset? ALL data including starting hours and settings will be cleared.",
+    savedOk: "✓ Saved",
+  },
+};
+
+// User config
+let cfg = JSON.parse(localStorage.getItem('pilates_cfg') || 'null') || {
+  goal: 600, weeksRemaining: 57, weeklyMin: 9.3, monthlyTarget: 40,
+};
+
+// Starting hours (pre-tracker accumulated hours)
+let initHours = JSON.parse(localStorage.getItem('pilates_init') || 'null') || {
+  observation_live: 0, observation_pilatesology: 0, private_session: 0,
+  mat_class: 0, teaching_mat: 0, teaching_app: 0, apprentice: 0,
+};
+
+// User-added log entries
+let logs = [];
+
+// Migrate old format where initial entries were stored as ids 1-7 in pilates_logs
+(function migrate() {
+  const raw = JSON.parse(localStorage.getItem('pilates_logs') || 'null');
+  if (!raw) return;
+  const hasOldFormat = raw.some(l => Number(l.id) <= 7);
+  if (hasOldFormat) {
+    if (!localStorage.getItem('pilates_init')) {
+      const migInit = {};
+      CATEGORIES.forEach((c, i) => {
+        const entry = raw.find(l => Number(l.id) === i + 1);
+        migInit[c.key] = entry ? Number(entry.hours) : 0;
+      });
+      localStorage.setItem('pilates_init', JSON.stringify(migInit));
+      initHours = migInit;
+    }
+    logs = raw.filter(l => Number(l.id) > 7);
+    localStorage.setItem('pilates_logs', JSON.stringify(logs));
+  } else {
+    logs = raw;
+  }
+})();
+
+let lang = 'zh';
+let activeTab = 0;
+let viewPhase = null;
+
+function saveCfg()  { localStorage.setItem('pilates_cfg',  JSON.stringify(cfg)); }
+function saveInit() { localStorage.setItem('pilates_init', JSON.stringify(initHours)); }
+function saveLogs() { localStorage.setItem('pilates_logs', JSON.stringify(logs)); }
+
+function getPhase(total) {
+  if (total < 200) return 0;
+  if (total < 400) return 1;
+  return 2;
+}
+
+function getStats() {
+  const initTotal = CATEGORIES.reduce((s, c) => s + Number(initHours[c.key] || 0), 0);
+  const logTotal  = logs.reduce((s, l) => s + Number(l.hours), 0);
+  const totalLogged = initTotal + logTotal;
+  const remaining   = cfg.goal - totalLogged;
+  const progress    = Math.min((totalLogged / cfg.goal) * 100, 100);
+  const currentPhase = getPhase(totalLogged);
+
+  const now = new Date();
+  const sow = new Date(now);
+  sow.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  sow.setHours(0, 0, 0, 0);
+  const weekTotal = logs.filter(l => new Date(l.date) >= sow).reduce((s, l) => s + Number(l.hours), 0);
+
+  const catTotals = {};
+  CATEGORIES.forEach(c => { catTotals[c.key] = Number(initHours[c.key] || 0); });
+  logs.forEach(l => { if (catTotals[l.category] !== undefined) catTotals[l.category] += Number(l.hours); });
+
+  return { totalLogged, remaining, progress, currentPhase, weekTotal, catTotals };
+}
+
+function setLang(l)      { lang = l; render(); }
+function setTab(i)       { activeTab = i; render(); }
+function setViewPhase(i) { viewPhase = (i === null) ? null : Number(i); render(); }
+function clickPhase(i)   { viewPhase = i; activeTab = 2; render(); }
+
+function addLog() {
+  const cat  = document.getElementById('form-cat').value;
+  const hrs  = parseFloat(document.getElementById('form-hrs').value);
+  const date = document.getElementById('form-date').value;
+  const note = document.getElementById('form-note').value;
+  if (!hrs || hrs <= 0 || !date) return;
+  logs.push({ id: Date.now(), category: cat, hours: hrs, date, note });
+  saveLogs();
+  document.getElementById('form-hrs').value  = '';
+  document.getElementById('form-note').value = '';
+  render();
+}
+
+function deleteLog(id) {
+  logs = logs.filter(l => l.id !== id);
+  saveLogs();
+  render();
+}
+
+function saveSettings() {
+  const g  = parseFloat(document.getElementById('cfg-goal').value);
+  const w  = parseInt(document.getElementById('cfg-weeks').value);
+  const wm = parseFloat(document.getElementById('cfg-weekly').value);
+  const mt = parseFloat(document.getElementById('cfg-monthly').value);
+  if (g  > 0) cfg.goal           = g;
+  if (w  > 0) cfg.weeksRemaining = w;
+  if (wm > 0) cfg.weeklyMin      = wm;
+  if (mt > 0) cfg.monthlyTarget  = mt;
+  saveCfg();
+  showMsg('cfg-msg');
+  render();
+}
+
+function saveInitialHours() {
+  CATEGORIES.forEach(c => {
+    const el = document.getElementById('init-' + c.key);
+    if (el) initHours[c.key] = parseFloat(el.value) || 0;
+  });
+  saveInit();
+  showMsg('init-msg');
+  render();
+}
+
+function showMsg(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = LANG[lang].savedOk;
+  setTimeout(() => { if (el) el.textContent = ''; }, 2000);
+}
+
+function clearLogs() {
+  if (!confirm(LANG[lang].clearLogsConfirm)) return;
+  logs = [];
+  saveLogs();
+  render();
+}
+
+function fullReset() {
+  if (!confirm(LANG[lang].fullResetConfirm)) return;
+  logs = [];
+  initHours = { observation_live:0, observation_pilatesology:0, private_session:0, mat_class:0, teaching_mat:0, teaching_app:0, apprentice:0 };
+  cfg = { goal:600, weeksRemaining:57, weeklyMin:9.3, monthlyTarget:40 };
+  saveLogs(); saveInit(); saveCfg();
+  render();
+}
+
+let _rafPending = false;
+function scheduleRender() {
+  if (_rafPending) return;
+  _rafPending = true;
+  requestAnimationFrame(() => { _rafPending = false; render(); });
+}
+
+function render() {
+  const t = LANG[lang];
+  const { totalLogged, remaining, progress, currentPhase, weekTotal, catTotals } = getStats();
+
+  ['zh','en'].forEach(l => {
+    const btn = document.getElementById('btn-' + l);
+    if (!btn) return;
+    btn.style.background = lang === l ? 'rgba(126,200,164,.2)' : 'rgba(255,255,255,.05)';
+    btn.style.border     = `1px solid ${lang === l ? '#7EC8A4' : 'rgba(255,255,255,.15)'}`;
+    btn.style.color      = lang === l ? '#7EC8A4' : '#7a9aaa';
+  });
+
+  document.getElementById('el-title').textContent    = t.title;
+  document.getElementById('el-subtitle').textContent = t.subtitle;
+
+  document.getElementById('el-phases').innerHTML = t.phase.map((p, i) => `
+    <span class="phase-tag" onclick="clickPhase(${i})" style="
+      background:${currentPhase===i ? 'rgba(126,200,164,.15)' : 'rgba(255,255,255,.04)'};
+      border:1px solid ${currentPhase===i ? '#7EC8A4' : 'rgba(255,255,255,.1)'};
+      color:${currentPhase===i ? '#7EC8A4' : '#4a6a7a'};
+    ">${p}</span>
+  `).join('');
+
+  document.getElementById('el-progbar').style.width = progress.toFixed(1) + '%';
+  document.getElementById('el-progleft').innerHTML  = `${t.completed} ${progress.toFixed(1)}% · ${t.accumulated} <strong style="color:#7EC8A4">${totalLogged.toFixed(1)}</strong> / ${cfg.goal} ${t.hours}`;
+  document.getElementById('el-progright').textContent = `${t.remaining} ${remaining.toFixed(1)} ${t.hours}`;
+
+  document.getElementById('el-tabs').innerHTML = t.tabs.map((label, i) =>
+    `<button class="tab-btn ${activeTab===i ? 'active' : ''}" onclick="setTab(${i})">${label}</button>`
+  ).join('');
+
+  let html = '';
+
+  if (activeTab === 0) {
+    const stats = [
+      { label: t.weekAccum,  value: weekTotal.toFixed(1),    unit: t.hours,  sub: `${t.weekGoal} ${cfg.weeklyMin}h/${t.perWeek}`, color: weekTotal >= cfg.weeklyMin ? '#7EC8A4' : '#E87C7C' },
+      { label: t.totalAccum, value: totalLogged.toFixed(1),  unit: t.hours,  sub: `${t.completed} ${progress.toFixed(1)}%`,       color: '#5BA3C9' },
+      { label: t.weeksLeft,  value: cfg.weeksRemaining,      unit: t.perWeek, sub: t.toDeadline,                                   color: '#E8C97C' },
+    ];
+    html += `<div class="stat-grid">${stats.map(s => `
+      <div class="stat-card">
+        <span class="stat-lbl">${s.label}</span>
+        <div class="stat-num" style="color:${s.color}">${s.value}</div>
+        <div class="stat-unit">${s.unit}</div>
+        <div class="stat-sub">${s.sub}</div>
+      </div>`).join('')}</div>`;
+
+    html += `<div class="card">
+      <div class="card-title">${t.weeklyGuide} (min ${cfg.weeklyMin}h)</div>
+      ${t.guideItems.map((item, i) => `
+        <div class="guide-row">
+          <div class="guide-lbl" style="flex:0 0 180px">${item.label}</div>
+          <div style="flex:1"><div class="cb"><div style="width:${(item.h / cfg.weeklyMin) * 100}%;height:8px;border-radius:100px;background:${CATEGORIES[i]?.color||'#7EC8A4'}"></div></div></div>
+          <div class="guide-h" style="width:36px;color:${CATEGORIES[i]?.color||'#7EC8A4'}">${item.h}h</div>
+        </div>`).join('')}
+      <div class="monthly-goal">${t.monthlyGoal}: ${cfg.monthlyTarget} ${t.hours}</div>
+    </div>`;
+
+    const phaseSize = Math.round(cfg.goal / 3);
+    html += `<div class="card"><div class="card-title">${t.phaseProgress}</div>
+      ${t.phaseLabel.map((label, i) => {
+        const filled = Math.min(Math.max(totalLogged - i * phaseSize, 0), phaseSize);
+        const pct    = (filled / phaseSize) * 100;
+        const bg     = pct >= 100 ? '#7EC8A4' : currentPhase === i ? 'linear-gradient(90deg,#7EC8A4,#5BA3C9)' : 'rgba(255,255,255,.07)';
+        return `<div style="margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-family:sans-serif">
+            <span style="font-size:13px;color:${currentPhase===i ? '#e8dcc8' : '#4a6a7a'}">${label}</span>
+            <span style="font-size:13px;color:#7a9aaa">${filled.toFixed(1)} / ${phaseSize}h</span>
+          </div>
+          <div class="pb" style="height:7px"><div class="pf" style="width:${pct}%;height:100%;background:${bg}"></div></div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  if (activeTab === 1) {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    html += `<div class="card">
+      <div class="card-title">${t.addRecord}</div>
+      <div style="display:grid;gap:12px">
+        <div>
+          <label class="lbl">${t.category}</label>
+          <select class="inp" id="form-cat">
+            ${CATEGORIES.map(c => `<option value="${c.key}">${lang==='zh' ? c.zh : c.en}</option>`).join('')}
+          </select>
+        </div>
+        <div class="row2">
+          <div>
+            <label class="lbl">${t.hoursLabel}</label>
+            <input type="number" class="inp" id="form-hrs" min="0.25" max="12" step="0.25" placeholder="e.g. 1.5">
+          </div>
+          <div>
+            <label class="lbl">${t.date}</label>
+            <input type="date" class="inp" id="form-date" value="${todayStr}">
+          </div>
+        </div>
+        <div>
+          <label class="lbl">${t.note}</label>
+          <input type="text" class="inp" id="form-note" placeholder="${t.notePlaceholder}">
+        </div>
+        <button class="add-btn" onclick="addLog()">${t.addBtn}</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="total-row">
+        <div>
+          <div class="total-num">${totalLogged.toFixed(1)}</div>
+          <div class="total-lbl">${t.totalHours}</div>
+        </div>
+        <div style="flex:1">
+          <div class="pb" style="height:10px"><div class="pf" style="width:${progress}%;height:100%"></div></div>
+          <div class="prog-sm">${progress.toFixed(1)}% ${t.complete} · ${t.need} ${remaining.toFixed(1)} ${t.hours}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if (activeTab === 2) {
+    const displayPhase = viewPhase !== null ? viewPhase : currentPhase;
+    html += `<div class="card">
+      <div class="card-title">${t.breakdownTitle}</div>
+      <div class="phase-sel">
+        <button class="phase-sel-btn ${viewPhase === null ? 'active' : ''}" onclick="setViewPhase(null)">${t.autoPhase} (P${currentPhase + 1})</button>
+        ${t.phaseLabel.map((label, i) => `
+          <button class="phase-sel-btn ${viewPhase === i ? 'active' : ''}" onclick="setViewPhase(${i})">${label}</button>
+        `).join('')}
+      </div>
+      ${CATEGORIES.map(cat => {
+        const total      = catTotals[cat.key] || 0;
+        const phaseLimit = cat.limits[displayPhase];
+        const totalLimit = cat.limits.reduce((s, v) => s + v, 0);
+        const pct        = phaseLimit > 0 ? Math.min((total / phaseLimit) * 100, 100) : total > 0 ? 100 : 0;
+        const isOver     = phaseLimit > 0 && total > phaseLimit;
+        return `<div class="cat-row">
+          <div class="cat-header">
+            <div>
+              <span class="cat-name">${lang==='zh' ? cat.zh : cat.en}</span>
+              <span class="cat-sub">${lang==='zh' ? cat.en : cat.zh}</span>
+            </div>
+            <span class="cat-val" style="color:${isOver ? '#E87C7C' : cat.color}">${total.toFixed(1)}h / ${t.phaseMax} ${phaseLimit}h</span>
+          </div>
+          <div class="cb"><div style="width:${pct}%;height:8px;border-radius:100px;background:${isOver ? '#E87C7C' : cat.color};transition:width .2s"></div></div>
+          <div class="cat-limit">${t.threePhaseLimit}: ${cat.limits[0]} + ${cat.limits[1]} + ${cat.limits[2]} = ${totalLimit}h</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  if (activeTab === 3) {
+    const recent = [...logs].sort((a, b) => b.id - a.id).slice(0, 20);
+    if (recent.length === 0) {
+      html += `<div class="card empty"><div class="empty-title">${t.noRecord}</div><div class="empty-sub">${t.goLog}</div></div>`;
+    } else {
+      html += recent.map(log => {
+        const cat = CATEGORIES.find(c => c.key === log.category);
+        return `<div class="history-item">
+          <div class="hist-bar" style="background:${cat?.color||'#7EC8A4'}"></div>
+          <div class="hist-info">
+            <div class="hist-name">${lang==='zh' ? (cat?.zh||'') : (cat?.en||'')}</div>
+            <div class="hist-sub">${lang==='zh' ? (cat?.en||'') : (cat?.zh||'')}</div>
+            <div class="hist-date">${log.date}${log.note ? ' · ' + log.note : ''}</div>
+          </div>
+          <div class="hist-h" style="color:${cat?.color||'#7EC8A4'}">${Number(log.hours).toFixed(1)}h</div>
+          <button class="del-btn" onclick="deleteLog(${log.id})">${t.delete}</button>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  if (activeTab === 4) {
+    html += `<div class="card">
+      <div class="section-title">${t.programSection}</div>
+      <div class="row2" style="margin-bottom:12px">
+        <div>
+          <label class="lbl">${t.goalHoursLabel}</label>
+          <input type="number" class="inp" id="cfg-goal" value="${cfg.goal}" min="1" step="50">
+        </div>
+        <div>
+          <label class="lbl">${t.weeksRemainingLabel}</label>
+          <input type="number" class="inp" id="cfg-weeks" value="${cfg.weeksRemaining}" min="1" step="1">
+        </div>
+      </div>
+      <div class="row2" style="margin-bottom:14px">
+        <div>
+          <label class="lbl">${t.weeklyMinLabel}</label>
+          <input type="number" class="inp" id="cfg-weekly" value="${cfg.weeklyMin}" min="0.1" step="0.1">
+        </div>
+        <div>
+          <label class="lbl">${t.monthlyTargetLabel}</label>
+          <input type="number" class="inp" id="cfg-monthly" value="${cfg.monthlyTarget}" min="1" step="1">
+        </div>
+      </div>
+      <button class="add-btn" onclick="saveSettings()">${t.saveSettingsBtn}</button>
+      <div class="save-msg" id="cfg-msg"></div>
+    </div>`;
+
+    html += `<div class="card">
+      <div class="section-title">${t.startingHoursSection}</div>
+      <p style="font-size:12px;color:#5a7a8a;margin-bottom:14px;font-family:sans-serif">${t.startingHoursDesc}</p>
+      ${CATEGORIES.map(cat => `
+        <div class="init-row">
+          <span class="init-label">${lang==='zh' ? cat.zh : cat.en}</span>
+          <input type="number" class="inp inp-sm" id="init-${cat.key}" value="${Number(initHours[cat.key]||0).toFixed(1)}" min="0" step="0.5">
+        </div>
+      `).join('')}
+      <button class="add-btn" style="margin-top:6px" onclick="saveInitialHours()">${t.saveInitBtn}</button>
+      <div class="save-msg" id="init-msg"></div>
+    </div>`;
+
+    html += `<div class="card">
+      <div class="section-title">${t.dataSection}</div>
+      <button class="danger-btn" onclick="clearLogs()">${t.clearLogsBtn}</button>
+      <button class="danger-btn" onclick="fullReset()">${t.fullResetBtn}</button>
+    </div>`;
+  }
+
+  document.getElementById('el-content').innerHTML = html;
+}
+
+render();
+</script>
+</body>
+</html>
