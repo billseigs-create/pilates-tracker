@@ -165,7 +165,7 @@ const LANG = {
     ],
     programSection: "程式設定",
     goalHoursLabel: "認證總目標（小時）",
-    weeksRemainingLabel: "至截止日剩餘週數",
+    deadlineLabel: "截止日期",
     weeklyMinLabel: "每週最低時數",
     monthlyTargetLabel: "每月目標時數",
     saveSettingsBtn: "儲存設定",
@@ -206,7 +206,7 @@ const LANG = {
     ],
     programSection: "Program Configuration",
     goalHoursLabel: "Certification Goal (hours)",
-    weeksRemainingLabel: "Weeks Until Deadline",
+    deadlineLabel: "Deadline Date",
     weeklyMinLabel: "Weekly Minimum (hours)",
     monthlyTargetLabel: "Monthly Target (hours)",
     saveSettingsBtn: "Save Settings",
@@ -224,8 +224,24 @@ const LANG = {
 
 // User config
 let cfg = JSON.parse(localStorage.getItem('pilates_cfg') || 'null') || {
-  goal: 600, weeksRemaining: 57, weeklyMin: 9.3, monthlyTarget: 40,
+  goal: 600, deadline: '2027-06-23', weeklyMin: 9.3, monthlyTarget: 40,
 };
+// Migrate old weeksRemaining to deadline
+if (cfg.weeksRemaining && !cfg.deadline) {
+  const d = new Date();
+  d.setDate(d.getDate() + cfg.weeksRemaining * 7);
+  cfg.deadline = d.toISOString().slice(0, 10);
+  delete cfg.weeksRemaining;
+  localStorage.setItem('pilates_cfg', JSON.stringify(cfg));
+}
+
+function getWeeksLeft() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const dl = new Date(cfg.deadline);
+  dl.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.ceil((dl - today) / (7 * 24 * 60 * 60 * 1000)));
+}
 
 // Starting hours (pre-tracker accumulated hours)
 let initHours = JSON.parse(localStorage.getItem('pilates_init') || 'null') || {
@@ -347,13 +363,13 @@ function saveEdit(id) {
 
 function saveSettings() {
   const g  = parseFloat(document.getElementById('cfg-goal').value);
-  const w  = parseInt(document.getElementById('cfg-weeks').value);
+  const dl = document.getElementById('cfg-deadline').value;
   const wm = parseFloat(document.getElementById('cfg-weekly').value);
   const mt = parseFloat(document.getElementById('cfg-monthly').value);
-  if (g  > 0) cfg.goal           = g;
-  if (w  > 0) cfg.weeksRemaining = w;
-  if (wm > 0) cfg.weeklyMin      = wm;
-  if (mt > 0) cfg.monthlyTarget  = mt;
+  if (g  > 0) cfg.goal          = g;
+  if (dl)     cfg.deadline       = dl;
+  if (wm > 0) cfg.weeklyMin     = wm;
+  if (mt > 0) cfg.monthlyTarget = mt;
   saveCfg();
   showMsg('cfg-msg');
   render();
@@ -387,7 +403,7 @@ function fullReset() {
   if (!confirm(LANG[lang].fullResetConfirm)) return;
   logs = [];
   initHours = { observation_live:0, observation_pilatesology:0, private_session:0, mat_class:0, teaching_mat:0, teaching_app:0, apprentice:0 };
-  cfg = { goal:600, weeksRemaining:57, weeklyMin:9.3, monthlyTarget:40 };
+  cfg = { goal:600, deadline:'2027-06-23', weeklyMin:9.3, monthlyTarget:40 };
   saveLogs(); saveInit(); saveCfg();
   render();
 }
@@ -436,7 +452,7 @@ function render() {
     const stats = [
       { label: t.weekAccum,  value: weekTotal.toFixed(1),    unit: t.hours,  sub: `${t.weekGoal} ${cfg.weeklyMin}h/${t.perWeek}`, color: weekTotal >= cfg.weeklyMin ? '#7EC8A4' : '#E87C7C' },
       { label: t.totalAccum, value: totalLogged.toFixed(1),  unit: t.hours,  sub: `${t.completed} ${progress.toFixed(1)}%`,       color: '#5BA3C9' },
-      { label: t.weeksLeft,  value: cfg.weeksRemaining,      unit: t.perWeek, sub: t.toDeadline,                                   color: '#E8C97C' },
+      { label: t.weeksLeft,  value: getWeeksLeft(),           unit: t.perWeek, sub: t.toDeadline,                                   color: '#E8C97C' },
     ];
     html += `<div class="stat-grid">${stats.map(s => `
       <div class="stat-card">
@@ -645,8 +661,8 @@ function render() {
           <input type="number" class="inp" id="cfg-goal" value="${cfg.goal}" min="1" step="50">
         </div>
         <div>
-          <label class="lbl">${t.weeksRemainingLabel}</label>
-          <input type="number" class="inp" id="cfg-weeks" value="${cfg.weeksRemaining}" min="1" step="1">
+          <label class="lbl">${t.deadlineLabel}</label>
+          <input type="date" class="inp" id="cfg-deadline" value="${cfg.deadline}">
         </div>
       </div>
       <div class="row2" style="margin-bottom:14px">
